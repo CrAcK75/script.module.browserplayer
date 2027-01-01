@@ -2,7 +2,7 @@
 
 **Modulo Kodi in Python con cui altri add-on riproducono in Chrome o Edge, a schermo intero, le pagine web con un video che Kodi non può riprodurre.**
 
-Versione 1.0.0~beta1, per Kodi 21 (Omega) e 22 (Piers) su Windows. Licenza GPL v3 o successiva ([src/LICENSE](src/LICENSE)). Autore: CrAcK75. Il progetto non è .NET: gli strumenti di sviluppo sono in Python (ruff, pyright, pytest). Dipende solo da `xbmc.python` 3.0.1.
+Versione 1.0.0~beta1, per Kodi 21 (Omega) e 22 (Piers) su Windows. Licenza GPL v3 o successiva ([src/LICENSE](src/LICENSE)). Autore: CrAcK75. Copyright (C) 2027 CrAcK75. Il progetto non è .NET: gli strumenti di sviluppo sono in Python (ruff, pyright, pytest). Dipende solo da `xbmc.python` 3.0.1.
 
 Il telecomando continua a funzionare come in Kodi: stop, pausa, salti e volume. Alla fine Kodi torna in primo piano. È nato in World Live TV 2, che lo usa per i film di Rakuten TV.
 
