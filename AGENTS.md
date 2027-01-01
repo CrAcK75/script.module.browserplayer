@@ -27,7 +27,7 @@ Modules of `src/lib/browserplayer/`:
 10. The volume of the page is that of Kodi. Give it only to the video that is playing: a preview without sound must stay so.
 11. Kodi plays `resources/black.avi` meanwhile, near `RESTING_SECONDS`, so that it never ends nor offers to resume. Make it again only with `tools/make_black_video.py`.
 12. When the playback ends stop Kodi before closing the browser, never after: the user may have started another video meanwhile.
-13. Log only with the functions of `kodi.py`, in English and never with f-strings.
+13. Log only with the functions of `kodi.py`, in English and never with f-strings. The address of a page goes only in the debug log: it may hold a token.
 14. Every text shown to the user is a localized string, in both `strings.po` files.
 15. Every module, class and function has an English docstring. Remove dead code instead of commenting it out. Add a test for every new behavior.
 16. When a file is added to or removed from `src/`, update the `Compile` (`.py`) or `Content` (other files) items of `src/script.module.browserplayer.pyproj` (`tests/test_pyproj.py` checks it).

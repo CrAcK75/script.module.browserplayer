@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import time
+import traceback
 import uuid
 from dataclasses import dataclass
 from typing import Callable
@@ -75,7 +76,7 @@ def play(page: str, start: Callable[[xbmcgui.ListItem], None], is_live: bool, pa
         kodi.tell(BROWSER_MISSING_STRING_ID)
         return False
 
-    kodi.log_info("Playing in the browser: %s", page)
+    kodi.log_debug("Playing in the browser: %s", page)
     video = _BlackVideo()
     start(xbmcgui.ListItem(path=kodi.black_video_path()))
     window = win32.process_window(os.getpid())
@@ -83,8 +84,8 @@ def play(page: str, start: Callable[[xbmcgui.ListItem], None], is_live: bool, pa
     try:
         browser = Browser(executable, kodi.profile_path(), page, win32.screen_rectangle(window))
         is_started = _Playback(video, browser, silence, is_live, page_script).run(window)
-    except OSError as error:
-        kodi.log_error("The browser did not start: %s", error)
+    except OSError:
+        kodi.log_error("The browser did not start\n%s", traceback.format_exc())
         video.stop_if_ours()
         is_started = False
     finally:
