@@ -1,0 +1,37 @@
+[project]
+name = "script-module-browserplayer"
+version = "1.0.0b1"
+description = "Browser Player Kodi addon (development tooling only, the addon is in src/)"
+authors = [{ name = "CrAcK75" }]
+license = "GPL-3.0-or-later"
+requires-python = ">=3.8"
+
+[tool.ruff]
+target-version = "py38"
+line-length = 200
+src = ["src/lib", "tests", "tools"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "N", "UP", "B", "SIM", "BLE", "PL", "RUF"]
+
+[tool.ruff.lint.isort]
+# Kodi 21 on Windows embeds Python 3.8: PEP 585/604 annotations need postponed evaluation.
+required-imports = ["from __future__ import annotations"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["PLR2004"]
+# The events of xbmc.Player have the names of Kodi.
+"src/lib/browserplayer/player.py" = ["N802"]
+
+[tool.pyright]
+pythonVersion = "3.8"
+include = ["src", "tests", "tools"]
+exclude = [".venv"]
+extraPaths = ["src/lib", "tools"]
+venvPath = "."
+venv = ".venv"
+typeCheckingMode = "basic"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src/lib", "tools"]

@@ -1,0 +1,115 @@
+# Publishes script.module.browserplayer to the World Live TV site when a v* tag is pushed (see README,
+# "Pubblicazione"). workflow_dispatch runs the same checks and a dry run only: choose the tag as the ref to run it on.
+# The publishing tools are those of World Live TV 2, whose private repository is checked out next to this one.
+# Secrets, both private halves of a deploy key:
+#   PAGES_DEPLOY_KEY  write access to the repository of the site
+#   WLTV_DEPLOY_KEY   read access to the repository of World Live TV 2, the same key for every addon that uses its tools
+name: Publish
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  ADDON_ID: script.module.browserplayer
+
+defaults:
+  run:
+    working-directory: script.module.browserplayer
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the sources
+        uses: actions/checkout@v5
+        with:
+          path: script.module.browserplayer
+          fetch-depth: 0
+
+      - name: Check out the publishing tools of World Live TV 2
+        uses: actions/checkout@v5
+        with:
+          repository: WorldLiveTV/plugin.video.wltv
+          ref: develop
+          path: plugin.video.wltv
+          ssh-key: ${{ secrets.WLTV_DEPLOY_KEY }}
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Install the development tools
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Lint
+        run: python -m ruff check src tests tools
+
+      - name: Compile with Python 3.8 (Kodi 21 on Windows)
+        run: >-
+          docker run --rm -e PYTHONPYCACHEPREFIX=/tmp/pycache -v "$PWD:/repo:ro" -w /repo
+          python:3.8-slim python -m compileall -q src tools
+
+      - name: Run the tests
+        run: python -m pytest -q
+
+      - name: Read the addon version
+        id: version
+        run: echo "version=$(python -c 'import sys; sys.path.insert(0, "tools"); import build; print(build.read_version(build.SOURCE_DIR))')" >> "$GITHUB_OUTPUT"
+
+      - name: Check out the GitHub Pages site
+        uses: actions/checkout@v5
+        with:
+          repository: WorldLiveTV/WorldLiveTV.github.io
+          ref: main
+          path: pages
+          ssh-key: ${{ secrets.PAGES_DEPLOY_KEY }}
+
+      - name: Publish (dry run)
+        if: github.event_name == 'workflow_dispatch'
+        run: python tools/build.py publish --pages-dir ../pages --dry-run
+
+      - name: Publish
+        if: github.event_name == 'push'
+        run: python tools/build.py publish --pages-dir ../pages
+
+      - name: Commit and push the site
+        if: github.event_name == 'push'
+        working-directory: pages
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "The site already contains $ADDON_ID $VERSION: nothing to commit"
+          else
+            git commit -m "Publish $ADDON_ID $VERSION"
+            git push origin HEAD:main
+          fi
+
+      - name: Create the GitHub release
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          prerelease=""
+          case "$GITHUB_REF_NAME" in *-beta*) prerelease="--prerelease" ;; esac
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/*.zip --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/*.zip --title "$ADDON_ID $VERSION" --notes "$ADDON_ID $VERSION" $prerelease
+          fi
